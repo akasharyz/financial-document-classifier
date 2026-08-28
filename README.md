@@ -196,6 +196,10 @@ Inference latency measured over 100 runs with 10 warmup runs on CPU:
 
 ---
 
+## Screenshots
+<img width="1280" height="718" alt="image" src="https://github.com/user-attachments/assets/115984a1-4efb-4118-b7e1-d508ba3dbc0e" />
+<img width="1280" height="638" alt="image" src="https://github.com/user-attachments/assets/7298b564-fe6a-413e-bef4-9f728210293a" />
+
 ## 📝 Notes
 
 - Models trained on synthetic data - performance on real financial documents will vary
