@@ -13,6 +13,7 @@ from transformers import (
     AutoImageProcessor,
     AutoModelForImageClassification,
 )
+from fastapi.middleware.cors import CORSMiddleware
 
 # --- App ---
 
@@ -20,6 +21,15 @@ app = FastAPI(
     title="Financial Document Classifier",
     description="Classifies financial documents into 5 categories",
     version="1.0.0",
+)
+
+
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_headers=["*"],
+    allow_methods=["*"]
 )
 
 LABEL_MAP = {

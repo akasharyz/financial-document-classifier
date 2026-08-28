@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Financial Document Classifier</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: #f0f4f8;
+            color: #2d3748;
+            min-height: 100vh;
+        }
+
+        header {
+            background: linear-gradient(135deg, #1a365d, #2b6cb0);
+            color: white;
+            padding: 2rem;
+            text-align: center;
+        }
+
+        header h1 {
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+        }
+
+        header p {
+            opacity: 0.85;
+            font-size: 1rem;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 2rem auto;
+            padding: 0 1rem;
+        }
+
+        /* ── Tabs ── */
+
+        .tabs {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .tab {
+            flex: 1;
+            padding: 0.75rem;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 600;
+            background: white;
+            color: #4a5568;
+            transition: all 0.2s;
+        }
+
+        .tab.active {
+            background: #2b6cb0;
+            color: white;
+        }
+
+        /* ── Card ── */
+
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 2rem;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+        }
+
+        .section {
+            display: none;
+        }
+
+        .section.active {
+            display: block;
+        }
+
+        label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            color: #4a5568;
+        }
+
+        textarea {
+            width: 100%;
+            height: 140px;
+            padding: 0.75rem;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            resize: vertical;
+            transition: border 0.2s;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #2b6cb0;
+        }
+
+        select {
+            width: 100%;
+            padding: 0.6rem 0.75rem;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            margin-bottom: 1rem;
+            background: white;
+        }
+
+        .upload-area {
+            border: 2px dashed #cbd5e0;
+            border-radius: 8px;
+            padding: 2.5rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-bottom: 1rem;
+        }
+
+        .upload-area:hover {
+            border-color: #2b6cb0;
+            background: #ebf8ff;
+        }
+
+        .upload-area p {
+            color: #718096;
+            margin-top: 0.5rem;
+            font-size: 0.9rem;
+        }
+
+        #image-preview {
+            max-width: 100%;
+            max-height: 200px;
+            border-radius: 8px;
+            margin: 1rem auto;
+            display: none;
+        }
+
+        .form-group {
+            margin-bottom: 1.25rem;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 0.85rem;
+            background: #2b6cb0;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .btn:hover {
+            background: #1a365d;
+        }
+
+        .btn:disabled {
+            background: #a0aec0;
+            cursor: not-allowed;
+        }
+
+        /* ── Result ── */
+
+        .result {
+            margin-top: 1.5rem;
+            padding: 1.5rem;
+            border-radius: 10px;
+            background: #f7fafc;
+            border: 1px solid #e2e8f0;
+            display: none;
+        }
+
+        .result.show {
+            display: block;
+        }
+
+        .result-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .class-badge {
+            background: #2b6cb0;
+            color: white;
+            padding: 0.4rem 1rem;
+            border-radius: 20px;
+            font-weight: 700;
+            font-size: 1rem;
+        }
+
+        .model-tag {
+            font-size: 0.8rem;
+            color: #718096;
+            background: #edf2f7;
+            padding: 0.3rem 0.7rem;
+            border-radius: 12px;
+        }
+
+        .confidence-label {
+            font-size: 0.85rem;
+            color: #4a5568;
+            margin-bottom: 0.4rem;
+        }
+
+        .confidence-bar-bg {
+            background: #e2e8f0;
+            border-radius: 999px;
+            height: 12px;
+            overflow: hidden;
+        }
+
+        .confidence-bar {
+            height: 100%;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #2b6cb0, #48bb78);
+            transition: width 0.6s ease;
+        }
+
+        .confidence-value {
+            text-align: right;
+            font-weight: 700;
+            font-size: 1.1rem;
+            color: #2b6cb0;
+            margin-top: 0.4rem;
+        }
+
+        /* ── Error ── */
+
+        .error {
+            margin-top: 1rem;
+            padding: 1rem;
+            background: #fff5f5;
+            border: 1px solid #feb2b2;
+            border-radius: 8px;
+            color: #c53030;
+            display: none;
+        }
+
+        .error.show {
+            display: block;
+        }
+
+        /* ── Footer ── */
+
+        footer {
+            text-align: center;
+            padding: 2rem;
+            color: #718096;
+            font-size: 0.85rem;
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <h1>📄 Financial Document Classifier</h1>
+        <p>
+            Classify financial documents using DistilBERT and ViT —
+            powered by FastAPI
+        </p>
+    </header>
+
+    <div class="container">
+
+        <!-- Tabs -->
+        <div class="tabs">
+
+            <button
+                class="tab active"
+                onclick="switchTab('text', this)"
+            >
+                📝 Text Classification
+            </button>
+
+            <button
+                class="tab"
+                onclick="switchTab('image', this)"
+            >
+                🖼️ Image Classification
+            </button>
+
+        </div>
+
+        <div class="card">
+
+            <!-- Text Section -->
+            <div
+                class="section active"
+                id="text-section"
+            >
+
+                <div class="form-group">
+
+                    <label>Document Text</label>
+
+                    <textarea
+                        id="text-input"
+                        placeholder="Paste document text here...
+e.g. Account number 1234567890. Opening balance 5,000. Closing balance 6,500."
+                    ></textarea>
+
+                </div>
+
+                <div class="form-group">
+
+                    <label>Model</label>
+
+                    <select id="text-model">
+
+                        <option value="distilbert">
+                            DistilBERT (Deep Learning)
+                        </option>
+
+                        <option value="tfidf">
+                            TF-IDF + Logistic Regression (Baseline)
+                        </option>
+
+                    </select>
+
+                </div>
+
+                <button
+                    class="btn"
+                    id="text-btn"
+                    onclick="classifyText()"
+                >
+                    Classify Document
+                </button>
+
+                <div
+                    class="result"
+                    id="text-result"
+                >
+
+                    <div class="result-header">
+
+                        <span
+                            class="class-badge"
+                            id="text-class"
+                        ></span>
+
+                        <span
+                            class="model-tag"
+                            id="text-model-used"
+                        ></span>
+
+                    </div>
+
+                    <div class="confidence-label">
+                        Confidence
+                    </div>
+
+                    <div class="confidence-bar-bg">
+
+                        <div
+                            class="confidence-bar"
+                            id="text-bar"
+                        ></div>
+
+                    </div>
+
+                    <div
+                        class="confidence-value"
+                        id="text-confidence"
+                    ></div>
+
+                </div>
+
+                <div
+                    class="error"
+                    id="text-error"
+                ></div>
+
+            </div>
+
+
+            <!-- Image Section -->
+            <div
+                class="section"
+                id="image-section"
+            >
+
+                <div class="form-group">
+
+                    <label>Document Image</label>
+
+                    <div
+                        class="upload-area"
+                        onclick="document.getElementById('image-input').click()"
+                    >
+
+                        <div style="font-size: 2.5rem">
+                            📂
+                        </div>
+
+                        <p>
+                            Click to upload a document image
+                        </p>
+
+                        <p>
+                            PNG, JPG supported
+                        </p>
+
+                    </div>
+
+                    <input
+                        type="file"
+                        id="image-input"
+                        accept="image/*"
+                        style="display: none"
+                        onchange="previewImage(event)"
+                    >
+
+                    <img
+                        id="image-preview"
+                        alt="Preview"
+                    >
+
+                </div>
+
+
+                <div class="form-group">
+
+                    <label>Model</label>
+
+                    <select id="image-model">
+
+                        <option value="vit">
+                            ViT (Vision Transformer)
+                        </option>
+
+                        <option value="hog">
+                            HOG + Logistic Regression (Baseline)
+                        </option>
+
+                    </select>
+
+                </div>
+
+
+                <button
+                    class="btn"
+                    id="image-btn"
+                    onclick="classifyImage()"
+                >
+                    Classify Document
+                </button>
+
+
+                <div
+                    class="result"
+                    id="image-result"
+                >
+
+                    <div class="result-header">
+
+                        <span
+                            class="class-badge"
+                            id="image-class"
+                        ></span>
+
+                        <span
+                            class="model-tag"
+                            id="image-model-used"
+                        ></span>
+
+                    </div>
+
+                    <div class="confidence-label">
+                        Confidence
+                    </div>
+
+                    <div class="confidence-bar-bg">
+
+                        <div
+                            class="confidence-bar"
+                            id="image-bar"
+                        ></div>
+
+                    </div>
+
+                    <div
+                        class="confidence-value"
+                        id="image-confidence"
+                    ></div>
+
+                </div>
+
+
+                <div
+                    class="error"
+                    id="image-error"
+                ></div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <footer>
+        Built by Akash · Financial Document Classifier ·
+        Phase 2 ML Portfolio Project
+    </footer>
+
+
+    <script>
+
+        const API = "http://localhost:8000";
+
+
+        // ── Tab switching ──────────────────────────────────────────
+
+        function switchTab(tab, button) {
+
+            document
+                .querySelectorAll(".tab")
+                .forEach((t) => {
+                    t.classList.remove("active");
+                });
+
+            document
+                .querySelectorAll(".section")
+                .forEach((s) => {
+                    s.classList.remove("active");
+                });
+
+            document
+                .getElementById(tab + "-section")
+                .classList.add("active");
+
+            button.classList.add("active");
+        }
+
+
+        // ── Image preview ──────────────────────────────────────────
+
+        function previewImage(event) {
+
+            const file = event.target.files[0];
+
+            if (!file) {
+                return;
+            }
+
+            const preview =
+                document.getElementById("image-preview");
+
+            preview.src = URL.createObjectURL(file);
+            preview.style.display = "block";
+        }
+
+
+        // ── Text classification ────────────────────────────────────
+
+        async function classifyText() {
+
+            const text =
+                document.getElementById("text-input").value.trim();
+
+            const model =
+                document.getElementById("text-model").value;
+
+            const btn =
+                document.getElementById("text-btn");
+
+            const resultDiv =
+                document.getElementById("text-result");
+
+            const errorDiv =
+                document.getElementById("text-error");
+
+
+            // Reset
+
+            resultDiv.classList.remove("show");
+            errorDiv.classList.remove("show");
+
+
+            if (!text) {
+
+                errorDiv.textContent =
+                    "Please enter some document text.";
+
+                errorDiv.classList.add("show");
+
+                return;
+            }
+
+
+            btn.disabled = true;
+            btn.textContent = "Classifying...";
+
+
+            try {
+
+                const response = await fetch(
+                    `${API}/predict/text`,
+                    {
+                        method: "POST",
+
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+
+                        body: JSON.stringify({
+                            text,
+                            model
+                        })
+                    }
+                );
+
+
+                if (!response.ok) {
+
+                    const err = await response.json();
+
+                    throw new Error(
+                        err.detail || "API error"
+                    );
+                }
+
+
+                const data = await response.json();
+
+                showResult("text", data);
+
+
+            } catch (err) {
+
+                errorDiv.textContent =
+                    `Error: ${err.message}. Make sure Docker is running.`;
+
+                errorDiv.classList.add("show");
+
+
+            } finally {
+
+                btn.disabled = false;
+                btn.textContent = "Classify Document";
+            }
+        }
+
+
+        // ── Image classification ──────────────────────────────────
+
+        async function classifyImage() {
+
+            const fileInput =
+                document.getElementById("image-input");
+
+            const model =
+                document.getElementById("image-model").value;
+
+            const btn =
+                document.getElementById("image-btn");
+
+            const resultDiv =
+                document.getElementById("image-result");
+
+            const errorDiv =
+                document.getElementById("image-error");
+
+
+            // Reset
+
+            resultDiv.classList.remove("show");
+            errorDiv.classList.remove("show");
+
+
+            if (!fileInput.files[0]) {
+
+                errorDiv.textContent =
+                    "Please upload a document image.";
+
+                errorDiv.classList.add("show");
+
+                return;
+            }
+
+
+            btn.disabled = true;
+            btn.textContent = "Classifying...";
+
+
+            try {
+
+                const formData = new FormData();
+
+                formData.append(
+                    "file",
+                    fileInput.files[0]
+                );
+
+
+                const response = await fetch(
+                    `${API}/predict/image?model=${model}`,
+                    {
+                        method: "POST",
+                        body: formData
+                    }
+                );
+
+
+                if (!response.ok) {
+
+                    const err = await response.json();
+
+                    throw new Error(
+                        err.detail || "API error"
+                    );
+                }
+
+
+                const data = await response.json();
+
+                showResult("image", data);
+
+
+            } catch (err) {
+
+                errorDiv.textContent =
+                    `Error: ${err.message}. Make sure Docker is running.`;
+
+                errorDiv.classList.add("show");
+
+
+            } finally {
+
+                btn.disabled = false;
+                btn.textContent = "Classify Document";
+            }
+        }
+
+
+        // ── Show result ────────────────────────────────────────────
+
+        function showResult(type, data) {
+
+            const pct =
+                Math.round(data.confidence * 100);
+
+
+            document
+                .getElementById(`${type}-class`)
+                .textContent = data.class_name;
+
+
+            document
+                .getElementById(`${type}-model-used`)
+                .textContent = data.model_used;
+
+
+            document
+                .getElementById(`${type}-bar`)
+                .style.width = `${pct}%`;
+
+
+            document
+                .getElementById(`${type}-confidence`)
+                .textContent = `${pct}%`;
+
+
+            document
+                .getElementById(`${type}-result`)
+                .classList.add("show");
+        }
+
+    </script>
+
+</body>
+
+</html>
